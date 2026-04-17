@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resguardos Indígenas de Colombia - Dashboard</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;700&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --color-tierra: #8d4925;
+            --color-bosque: #2d4a22;
+            --color-arena: #f4ece1;
+            --color-acento: #e67e22;
+        }
+
+        body { 
+            font-family: 'Montserrat', sans-serif; 
+            background-color: var(--color-arena);
+            background-image: url("https://www.transparenttextures.com/patterns/natural-paper.png");
+            color: #333;
+        }
+
+        h1, h2, h3 { 
+            font-family: 'Crimson Pro', serif;
+            color: var(--color-tierra);
+        }
+
+        /* Patrón decorativo inspirado en tejidos */
+        .pattern-border {
+            height: 10px;
+            background: linear-gradient(45deg, var(--color-tierra) 25%, transparent 25%), 
+                        linear-gradient(-45deg, var(--color-tierra) 25%, transparent 25%), 
+                        linear-gradient(45deg, transparent 75%, var(--color-tierra) 75%), 
+                        linear-gradient(-45deg, transparent 75%, var(--color-tierra) 75%);
+            background-size: 20px 20px;
+            background-color: var(--color-acento);
+        }
+
+        .container-main { 
+            max-width: 1100px; 
+            margin: 40px auto; 
+            background: white; 
+            border-radius: 15px; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            overflow: hidden;
+            border: 1px solid #ddd;
+        }
+
+        .header-section {
+            background-color: var(--color-tierra);
+            color: white;
+            padding: 40px 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header-section h1 {
+            color: white;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+        }
+
+        .stat-card {
+            background: white;
+            border-left: 5px solid var(--color-bosque);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        #loader {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 50px;
+        }
+
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: var(--color-tierra);
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .footer {
+            background: #f8f1e7;
+            padding: 20px;
+            text-align: center;
+            font-size: 0.85rem;
+            color: #666;
+            border-top: 1px solid #e2d1bc;
+        }
+
+        .badge-author {
+            background: var(--color-bosque);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            display: inline-block;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container-main">
+    <div class="pattern-border"></div>
+    
+    <div class="header-section">
+        <h1>Territorios Ancestrales</h1>
+        <p class="opacity-90 italic">Visualización de Resguardos Indígenas en Colombia</p>
+        <span class="badge-author">Por: Samuel Herrera</span>
+    </div>
+
+    <div class="p-8">
+        <!-- Tarjetas de Resumen -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+            <div class="stat-card p-6 rounded-lg shadow-sm">
+                <p class="text-sm uppercase font-semibold text-gray-500">Total Resguardos</p>
+                <h2 id="total-resguardos" class="text-3xl font-bold">...</h2>
+            </div>
+            <div class="stat-card p-6 rounded-lg shadow-sm" style="border-left-color: var(--color-acento);">
+                <p class="text-sm uppercase font-semibold text-gray-500">Departamentos</p>
+                <h2 id="total-deptos" class="text-3xl font-bold">...</h2>
+            </div>
+            <div class="stat-card p-6 rounded-lg shadow-sm" style="border-left-color: var(--color-tierra);">
+                <p class="text-sm uppercase font-semibold text-gray-500">Mayor Presencia</p>
+                <h2 id="top-depto" class="text-xl font-bold">...</h2>
+            </div>
+        </div>
+
+        <!-- Área del Gráfico -->
+        <div class="bg-gray-50 p-4 rounded-xl border border-gray-200">
+            <div id="loader">
+                <div class="spinner mb-4"></div>
+                <p class="text-tierra font-medium">Conectando con la API Nacional...</p>
+            </div>
+            <div id="graph-resguardos" style="width:100%; height:500px;"></div>
+        </div>
+        
+        <div class="mt-8 text-gray-600 leading-relaxed text-sm">
+            <p>Este dashboard presenta la distribución geográfica de los resguardos indígenas legalmente constituidos en el territorio colombiano. Los datos reflejan la diversidad cultural y el reconocimiento legal de la propiedad colectiva de las comunidades originarias en diferentes departamentos del país.</p>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>Datos obtenidos en tiempo real desde <strong>api-colombia.com</strong></p>
+        <p class="mt-1">© 2024 - Sistema de Información Cultural</p>
+    </div>
+</div>
+
+<script>
+    async function fetchDataAndRender() {
+        const url = "https://api-colombia.com/api/v1/IndigenousReservation";
+        
+        try {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error("Error en la petición");
+            
+            const data = await response.json();
+
+            // 1. Procesamiento de datos
+            const counts = data.reduce((acc, curr) => {
+                const depto = curr.department ? curr.department.name : "Sin asignar";
+                acc[depto] = (acc[depto] || 0) + 1;
+                return acc;
+            }, {});
+
+            // Ordenar de mayor a menor para una mejor visualización
+            const sortedEntries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+            const departamentos = sortedEntries.map(e => e[0]);
+            const cantidades = sortedEntries.map(e => e[1]);
+
+            // Actualizar tarjetas estadísticas
+            document.getElementById('total-resguardos').innerText = data.length;
+            document.getElementById('total-deptos').innerText = departamentos.length;
+            document.getElementById('top-depto').innerText = `${departamentos[0]} (${cantidades[0]})`;
+
+            // 2. Configuración de la Gráfica con estilo Earthy
+            const trace = {
+                x: departamentos,
+                y: cantidades,
+                type: 'bar',
+                text: cantidades.map(String),
+                textposition: 'auto',
+                hoverinfo: 'x+y',
+                marker: {
+                    color: cantidades,
+                    colorscale: [
+                        [0, '#d4a373'],   // Arena
+                        [0.5, '#8d4925'], // Tierra
+                        [1, '#2d4a22']    // Bosque
+                    ],
+                    line: {
+                        color: 'rgba(255,255,255,0.5)',
+                        width: 1.5
+                    }
+                }
+            };
+
+            const layout = {
+                title: {
+                    text: 'Distribución de Resguardos por Departamento',
+                    font: { family: 'Crimson Pro, serif', size: 24, color: '#4a3728' }
+                },
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)',
+                xaxis: { 
+                    title: 'Departamentos de Colombia',
+                    tickangle: -45,
+                    automargin: true,
+                    gridcolor: '#eee'
+                },
+                yaxis: { 
+                    title: 'Cantidad de Resguardos',
+                    gridcolor: '#eee'
+                },
+                margin: { t: 80, b: 120, l: 60, r: 40 },
+                font: { family: 'Montserrat, sans-serif' }
+            };
+
+            const config = { responsive: true, displayModeBar: false };
+
+            // 3. Renderizar
+            document.getElementById('loader').style.display = 'none';
+            Plotly.newPlot('graph-resguardos', [trace], layout, config);
+
+        } catch (error) {
+            console.error("Error:", error);
+            document.getElementById('loader').innerHTML = `
+                <div class="text-red-500 font-bold">
+                    ⚠️ Error al sincronizar datos. Por favor, intente más tarde.
+                </div>`;
+        }
+    }
+
+    // Inicializar
+    window.onload = fetchDataAndRender;
+</script>
+
+</body>
+</html>
